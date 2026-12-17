@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CleanWater Watch — Community Water Quality Portal</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <a href="#dashboard" class="brand-name" data-view="dashboard">CleanWater Watch</a>
+        <span class="sdg-tag">SDG 6 · Clean Water</span>
+      </div>
+
+      <nav class="nav-links" aria-label="Main Navigation">
+        <button type="button" class="nav-btn active" data-view="dashboard">Dashboard</button>
+        <button type="button" class="nav-btn" data-view="reports">Water Reports</button>
+        <button type="button" class="nav-btn" data-view="submit">Report Issue</button>
+        <button type="button" class="nav-btn" data-view="guide">Safety Guide</button>
+        <button type="button" class="nav-btn" data-view="account">Account</button>
+      </nav>
+
+      <div class="auth-controls" id="authControls">
+        <button type="button" class="btn btn-outline btn-sm" id="openAuthBtn">Sign In</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <div id="alertBanner" class="alert hidden" role="status"></div>
+
+    <!-- DASHBOARD VIEW -->
+    <section id="view-dashboard" class="view active">
+      <div class="page-head">
+        <div>
+          <h1>Community Water Quality Dashboard</h1>
+          <p class="subtitle">Track reported water supply issues, inspection progress, and ward-level alerts.</p>
+        </div>
+        <button type="button" class="btn btn-primary" data-goto="submit">+ Report Water Issue</button>
+      </div>
+
+      <div class="stats-grid" id="statsGrid">
+        <div class="stat-box">
+          <span class="stat-label">Total Reports</span>
+          <strong class="stat-value" id="statTotal">—</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Pending Review</span>
+          <strong class="stat-value text-amber" id="statPending">—</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Under Inspection</span>
+          <strong class="stat-value text-blue" id="statInspecting">—</strong>
+        </div>
+        <div class="stat-box">
+          <span class="stat-label">Resolved</span>
+          <strong class="stat-value text-green" id="statResolved">—</strong>
+        </div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-header">
+            <h2>Active &amp; Total Reports by Ward</h2>
+          </div>
+          <div id="wardChart" class="bar-list"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Reports by Issue Category</h2>
+          </div>
+          <div id="issueChart" class="bar-list"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header row-between">
+          <h2>Recent Water Quality Reports</h2>
+          <button type="button" class="link-btn" data-goto="reports">View all reports &rarr;</button>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Ticket</th>
+                <th>Ward &amp; Location</th>
+                <th>Issue</th>
+                <th>Severity</th>
+                <th>Status</th>
+                <th>Confirmations</th>
+              </tr>
+            </thead>
+            <tbody id="recentTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- REPORTS LIST VIEW -->
+    <section id="view-reports" class="view">
+      <div class="page-head">
+        <div>
+          <h1>Reported Water Issues</h1>
+          <p class="subtitle">Filter community complaints, confirm affected locations, or update inspection status.</p>
+        </div>
+        <button type="button" class="btn btn-primary" data-goto="submit">+ New Report</button>
+      </div>
+
+      <div class="card filter-card">
+        <div class="filter-grid">
+          <div class="field">
+            <label for="filterSearch">Search</label>
+            <input type="text" id="filterSearch" placeholder="Ticket ID, street, or keyword..." />
+          </div>
+          <div class="field">
+            <label for="filterWard">Ward</label>
+            <select id="filterWard">
+              <option value="All">All Wards</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filterStatus">Status</label>
+            <select id="filterStatus">
+              <option value="All">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Inspecting">Inspecting</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="filterSeverity">Severity</label>
+            <select id="filterSeverity">
+              <option value="All">All Severities</option>
+              <option value="High">High</option>
+              <option value="Medium">Medium</option>
+              <option value="Low">Low</option>
+            </select>
+          </div>
+        </div>
+        <div class="filter-footer">
+          <label class="checkbox-label hidden" id="mineFilterWrap">
+            <input type="checkbox" id="filterMine" />
+            <span>Show only my submitted reports</span>
+          </label>
+          <button type="button" class="link-btn" id="resetFiltersBtn">Reset filters</button>
+        </div>
+      </div>
+
+      <div id="reportsList" class="reports-stack"></div>
+    </section>
+
+    <!-- SUBMIT REPORT VIEW -->
+    <section id="view-submit" class="view">
+      <div class="page-head">
+        <div>
+          <h1>Submit a Water Quality Report</h1>
+          <p class="subtitle">Report unsafe drinking water, contamination, or supply line leaks in your locality.</p>
+        </div>
+      </div>
+
+      <div id="submitAuthNotice" class="notice-box hidden">
+        <span>You need to sign in before submitting a report so you can track its ticket status.</span>
+        <button type="button" class="btn btn-primary btn-sm" id="submitLoginBtn">Sign In / Register</button>
+      </div>
+
+      <div class="form-layout">
+        <form id="reportForm" class="card form-card">
+          <div class="form-row">
+            <div class="field">
+              <label for="repWard">Ward / Locality *</label>
+              <select id="repWard" required></select>
+            </div>
+            <div class="field">
+              <label for="repSource">Water Source Type *</label>
+              <select id="repSource" required></select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="repLocation">Specific Location / Landmark *</label>
+            <input type="text" id="repLocation" placeholder="e.g., Block B Lane 3, near Primary School" required minlength="4" />
+          </div>
+
+          <div class="form-row">
+            <div class="field">
+              <label for="repIssue">Issue Type *</label>
+              <select id="repIssue" required></select>
+            </div>
+            <div class="field">
+              <label for="repSeverity">Severity *</label>
+              <select id="repSeverity" required>
+                <option value="Medium">Medium — Needs testing soon</option>
+                <option value="High">High — Unsafe to drink / Urgent</option>
+                <option value="Low">Low — Minor supply issue</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="repDescription">Observation Details *</label>
+            <textarea id="repDescription" rows="4" placeholder="Describe water color, odor, when the problem started, and how many households are affected..." required minlength="10"></textarea>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="submitReportBtn">Submit Report</button>
+          </div>
+        </form>
+
+        <aside class="card side-info">
+          <h2>Before You Submit</h2>
+          <ul class="simple-list">
+            <li>Include the nearest street name or public landmark so inspection staff can locate the spot quickly.</li>
+            <li>Check the <strong>Water Reports</strong> tab first—if a neighbor already reported the same line, you can click <strong>Confirm Issue</strong> instead of creating a duplicate.</li>
+            <li>After submission, you will receive a tracking ticket (e.g., <code>CW-1008</code>) and immediate household water safety advice.</li>
+          </ul>
+        </aside>
+      </div>
+
+      <div id="submissionResult" class="card result-box hidden"></div>
+    </section>
+
+    <!-- SAFETY GUIDE VIEW -->
+    <section id="view-guide" class="view">
+      <div class="page-head">
+        <div>
+          <h1>Safe Water Guidelines &amp; Testing Centers</h1>
+          <p class="subtitle">Practical household precautions based on issue type, plus local municipal testing contacts.</p>
+        </div>
+      </div>
+
+      <div id="guidelinesGrid" class="guidelines-grid"></div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2>Water Testing Labs &amp; Emergency Contacts</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Center / Desk</th>
+                <th>Address</th>
+                <th>Hours</th>
+                <th>Phone</th>
+              </tr>
+            </thead>
+            <tbody id="centersTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACCOUNT & DIRECTORY VIEW -->
+    <section id="view-account" class="view">
+      <div class="page-head">
+        <div>
+          <h1>Account &amp; Role Details</h1>
+          <p class="subtitle">View or update your Citizen / Inspector profile and browse registered community accounts.</p>
+        </div>
+      </div>
+
+      <div id="accountAuthNotice" class="notice-box hidden">
+        <span>Sign in as a Citizen or Municipal Inspector to view and edit account details.</span>
+        <button type="button" class="btn btn-primary btn-sm" id="accountLoginBtn">Sign In / Register</button>
+      </div>
+
+      <div id="accountContent" class="hidden">
+        <div class="form-layout">
+          <form id="profileForm" class="card form-card">
+            <div class="card-header row-between">
+              <h2>My Account Details</h2>
+              <span id="profileRoleBadge" class="badge"></span>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="profName">Full Name *</label>
+                <input type="text" id="profName" required minlength="2" />
+              </div>
+              <div class="field">
+                <label for="profEmail">Email Address *</label>
+                <input type="email" id="profEmail" required />
+              </div>
+            </div>
+
+            <div class="form-row">
+              <div class="field">
+                <label for="profWard">Ward / Department *</label>
+                <select id="profWard" required></select>
+              </div>
+              <div class="field">
+                <label for="profPassword">New Password (optional)</label>
+                <input type="password" id="profPassword" minlength="6" placeholder="Leave blank to keep current" />
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary">Save My Details</button>
+            </div>
+          </form>
+
+          <aside class="card side-info">
+            <h2>Account Summary</h2>
+            <dl class="detail-list" id="accountSummaryList"></dl>
+            <p class="sub-text" id="inspectorPrivilegeNote" style="margin-top: 10px;"></p>
+          </aside>
+        </div>
+
+        <div class="card">
+          <div class="card-header row-between" style="flex-wrap: wrap;">
+            <h2>Citizens &amp; Inspectors Directory</h2>
+            <div class="field" style="margin-bottom: 0; min-width: 180px;">
+              <select id="directoryRoleFilter" aria-label="Filter directory by role">
+                <option value="All">All Roles</option>
+                <option value="citizen">Citizens Only</option>
+                <option value="inspector">Inspectors Only</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Email</th>
+                  <th>Role</th>
+                  <th>Ward / Department</th>
+                  <th>Joined</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="directoryTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>CleanWater Watch · Supporting UN SDG 6 (Clean Water &amp; Sanitation)</span>
+      <span>Community Reporting &amp; Municipal Tracking Prototype</span>
+    </div>
+  </footer>
+
+  <!-- AUTH MODAL -->
+  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="authModalTitle">Account Access</h2>
+        <button type="button" class="close-btn" id="closeAuthBtn" aria-label="Close">&times;</button>
+      </div>
+
+      <div class="tab-switch">
+        <button type="button" class="tab-btn active" data-auth-tab="login">Sign In</button>
+        <button type="button" class="tab-btn" data-auth-tab="register">Register</button>
+      </div>
+
+      <div id="authError" class="alert alert-error hidden"></div>
+
+      <form id="loginForm" class="auth-form">
+        <div class="field">
+          <label for="loginEmail">Email Address</label>
+          <input type="email" id="loginEmail" required placeholder="you@example.com" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required placeholder="Enter password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+
+        <div class="demo-box">
+          <p class="demo-title">Demo accounts for testing:</p>
+          <div class="demo-actions">
+            <button type="button" class="btn btn-outline btn-sm" id="fillCitizenBtn">Citizen (Ananya)</button>
+            <button type="button" class="btn btn-outline btn-sm" id="fillInspectorBtn">Inspector (Dr. Meera)</button>
+          </div>
+        </div>
+      </form>
+
+      <form id="registerForm" class="auth-form hidden">
+        <div class="field">
+          <label for="regName">Full Name</label>
+          <input type="text" id="regName" required minlength="2" placeholder="Your full name" />
+        </div>
+        <div class="field">
+          <label for="regEmail">Email Address</label>
+          <input type="email" id="regEmail" required placeholder="you@example.com" />
+        </div>
+        <div class="field">
+          <label for="regWard">Your Ward</label>
+          <select id="regWard" required></select>
+        </div>
+        <div class="field">
+          <label for="regPassword">Password (min 6 characters)</label>
+          <input type="password" id="regPassword" required minlength="6" placeholder="Create password" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Create Citizen Account</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- INSPECTOR UPDATE MODAL -->
+  <div id="inspectModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="inspectModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="inspectModalTitle">Update Inspection Status</h2>
+        <button type="button" class="close-btn" id="closeInspectBtn" aria-label="Close">&times;</button>
+      </div>
+      <form id="inspectForm" class="auth-form">
+        <input type="hidden" id="inspectReportId" />
+        <p class="subtitle" id="inspectReportLabel"></p>
+        <div class="field">
+          <label for="inspectStatus">Status</label>
+          <select id="inspectStatus" required>
+            <option value="Pending">Pending</option>
+            <option value="Inspecting">Inspecting</option>
+            <option value="Resolved">Resolved</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="inspectNote">Inspector Field Note</label>
+          <textarea id="inspectNote" rows="3" placeholder="Enter sample test result, valve repair status, or water tanker dispatch note..."></textarea>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Save Update</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- EDIT USER MODAL (INSPECTOR) -->
+  <div id="editUserModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="editUserModalTitle">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="editUserModalTitle">Edit Citizen / Inspector Details</h2>
+        <button type="button" class="close-btn" id="closeEditUserBtn" aria-label="Close">&times;</button>
+      </div>
+      <div id="editUserError" class="alert alert-error hidden"></div>
+      <form id="editUserForm" class="auth-form">
+        <input type="hidden" id="editUserId" />
+        <div class="field">
+          <label for="editUserName">Full Name</label>
+          <input type="text" id="editUserName" required minlength="2" />
+        </div>
+        <div class="field">
+          <label for="editUserEmail">Email Address</label>
+          <input type="email" id="editUserEmail" required />
+        </div>
+        <div class="field">
+          <label for="editUserRole">Role</label>
+          <select id="editUserRole" required>
+            <option value="citizen">Citizen</option>
+            <option value="inspector">Municipal Inspector</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="editUserWard">Ward / Department</label>
+          <select id="editUserWard" required></select>
+        </div>
+        <div class="field">
+          <label for="editUserPassword">Reset Password (optional)</label>
+          <input type="password" id="editUserPassword" minlength="6" placeholder="Leave blank to keep existing" />
+        </div>
+        <button type="submit" class="btn btn-primary btn-full">Save User Changes</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
